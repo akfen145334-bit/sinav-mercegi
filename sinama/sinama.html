@@ -1,0 +1,37 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Motor sınaması</title><body><pre id="r">hazır</pre><div id="g"></div>
+<script src="../motor.js"></script><script>
+// Yapay kâğıt: rastgele doldurulmuş form çizilir, eğilir, gölgelenir, gürültü eklenir, sonra okunur. SINA() sonucu döndürür.
+function rnd(t) { return function () { t = (t + 0x6D2B79F5) >>> 0; var a = t; a = Math.imul(a ^ a >>> 15, a | 1); a ^= a + Math.imul(a ^ a >>> 7, a | 61); return ((a ^ a >>> 14) >>> 0) / 4294967296; }; }
+function yukle(svg, k) { return new Promise(function (ok, red) { var im = new Image(); im.onload = function () { var c = document.createElement('canvas'); c.width = 210 * k; c.height = 297 * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c); }; im.onerror = red; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); }
+function boz(k, r, o) {
+  var W = o.w || 1200, HH = Math.round(W * 1.42), c = document.createElement('canvas'); c.width = W; c.height = HH;
+  var e = o.egim || 0, j = function () { return (r() - 0.5) * 2 * e * W; }, m = W * 0.05;
+  var hed = [[m + j(), m + j()], [W - m + j(), m + j()], [m + j(), HH - m + j()], [W - m + j(), HH - m + j()]].map(function (p) { return [Math.max(4, Math.min(W - 4, p[0])), Math.max(4, Math.min(HH - 4, p[1]))]; });
+  if (o.ters) hed = [hed[3], hed[2], hed[1], hed[0]];
+  var T = MOTOR.homografi(hed, [[0, 0], [k.width, 0], [0, k.height], [k.width, k.height]]), kd = k.getContext('2d').getImageData(0, 0, k.width, k.height).data, g = c.getContext('2d'), q = g.createImageData(W, HH);
+  for (var y = 0; y < HH; y++) for (var x = 0; x < W; x++) {
+    var kv = (o.kivrim || 0) * Math.sin(y / HH * 6.28) * W / 210, p = T(x + kv, y), v = 0, n = 0;
+    for (var a = 0; a < 2; a++) for (var b = 0; b < 2; b++) { var X = Math.round(p[0] + a * 2 - 1), Y = Math.round(p[1] + b * 2 - 1); v += X < 0 || Y < 0 || X >= k.width || Y >= k.height ? 95 : kd[(Y * k.width + X) * 4]; n++; }
+    v /= n; var isik = 1 - (o.golge || 0) * (x / W * 0.6 + (y > HH * 0.55 && x > W * 0.4 ? 0.4 : 0)); v = v * isik + (r() - 0.5) * (o.gurultu || 0);
+    var i = (y * W + x) * 4; q.data[i] = q.data[i + 1] = q.data[i + 2] = v; q.data[i + 3] = 255;
+  }
+  g.putImageData(q, 0, 0); return c;
+}
+var FORMLAR = [[4, 20, 4, false, 0], [5, 40, 4, true, 0], [4, 90, 5, true, 0], [5, 120, 4, false, 0], [5, 200, 6, true, 0], [3, 10, 3, false, 7], [4, 0, 4, false, 14], [5, 60, 5, true, 10]];
+var DURUM = { duz: {}, egik: { egim: 0.04, gurultu: 16 }, golge: { egim: 0.03, golge: 0.55, gurultu: 20 }, ters: { egim: 0.02, ters: true, gurultu: 10 }, kivrik: { egim: 0.02, kivrim: 1, gurultu: 12 } };
+async function SINA(tekrar) {
+  var out = {}, hata = [], sure = 0, say = 0;
+  for (var di in DURUM) { var y = 0, t = 0, bulunmadi = 0; for (var fi = 0; fi < FORMLAR.length; fi++) for (var k = 0; k < (tekrar || 2); k++) {
+    var f = FORMLAR[fi], r = rnd(fi * 1000 + k * 77 + di.length), s = MOTOR.formAyari(f[0], f[1], f[2], f[3], f[4]), c = '', i;
+    for (i = 0; i < s.n; i++) { var z = r(); c += z < 0.08 ? '-' : z < 0.1 ? '*' : MOTOR.HARF[Math.floor(r() * s.sik)]; }
+    var no = String(1 + Math.floor(r() * (Math.pow(10, s.hane) - 2))), tip = s.kit ? MOTOR.KIT[Math.floor(r() * 4)] : 'A', sy = []; for (i = 0; i < s.say; i++) sy.push(r() < 0.1 ? '' : String(Math.floor(r() * 9999)));
+    var kag = await yukle(MOTOR.formSvg(s, { sinav: 'Sınama', dersler: [] }, { c: c, no: no, tip: tip, say: sy }), 7), b = boz(kag, r, DURUM[di]), t0 = performance.now(), o = MOTOR.oku(b); sure += performance.now() - t0; say++;
+    if (!o) { bulunmadi++; hata.push(di + ' form' + fi + ' bulunamadı'); continue; }
+    for (i = 0; i < s.n; i++) { t++; if (o.c[i] !== c[i]) { y++; hata.push(di + ' form' + fi + ' s' + (i + 1) + ' ' + c[i] + '→' + o.c[i]); } }
+    t++; if (o.no !== no) { y++; hata.push(di + ' form' + fi + ' no ' + no + '→' + o.no); }
+    t++; if (o.tip !== tip) { y++; hata.push(di + ' form' + fi + ' tip ' + tip + '→' + o.tip); }
+    sy.forEach(function (v, i) { t++; if (o.say[i] !== v) { y++; hata.push(di + ' form' + fi + ' S' + (i + 1) + ' ' + v + '→' + o.say[i]); } });
+  } out[di] = { okunan: t, yanlis: y, bulunmadi: bulunmadi }; }
+  out.ortalamaMs = Math.round(sure / say); out.hatalar = hata.slice(0, 25); document.getElementById('r').textContent = JSON.stringify(out, null, 1); return out;
+}
+</script></body></html>

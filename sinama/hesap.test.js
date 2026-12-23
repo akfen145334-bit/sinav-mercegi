@@ -1,0 +1,21 @@
+// node --test sinav-mercegi/sinama/hesap.test.js
+const t = require('node:test'), a = require('node:assert/strict'), { HESAP: H } = require('../hesap.js');
+const S = (o) => Object.assign({ sik: 4, kit: 1, ceza: 3, dersler: [{ ad: 'T', n: 4, kat: 4 }, { ad: 'D', n: 2, kat: 1 }], say: 0, anahtar: { A: 'ABCDAB' }, sayAnahtar: {}, konu: {}, kagit: [] }, o);
+const K = (o) => Object.assign({ no: '1', tip: 'A', c: 'ABCDAB', say: [] }, o);
+t('tam puan 100', () => a.equal(H.kagitSonuc(S(), K()).puan, 100));
+t('üç yanlış bir doğru götürür, ağırlık uygulanır', () => { const r = H.kagitSonuc(S(), K({ c: 'AAAAAB' })); a.equal(r.ders[0].net, 0); a.equal(r.ders[1].net, 2); a.equal(r.puan, 11.11); });
+t('puan eksiye düşmez, net düşer', () => { const r = H.kagitSonuc(S(), K({ c: 'BAAAB*' })); a.ok(r.net < 0); a.equal(r.puan, 0); });
+t('çift işaret yanlış, boş boş sayılır', () => { const r = H.kagitSonuc(S(), K({ c: '*-CDAB' })); a.deepEqual([r.d, r.y, r.b], [4, 1, 1]); });
+t('iptal herkese doğru, girilmemiş anahtar puana katılmaz', () => { const r = H.kagitSonuc(S({ anahtar: { A: 'X-CDAB' } }), K({ c: '--CDAB' })); a.equal(r.d, 5); a.equal(r.puan, 100); });
+t('kitapçığı belirsiz kâğıt işaretlenir', () => a.equal(H.kagitSonuc(S({ kit: 2, anahtar: { A: 'ABCDAB', B: 'BBBBBB' } }), K({ tip: '?' })).gecersiz, true));
+t('sayısal soru: baştaki sıfır fark etmez, yanlış götürmez', () => { const r = H.kagitSonuc(S({ say: 3, sayKat: 1, sayAnahtar: { A: ['12', '0', '7'] } }), K({ say: ['012', '5', ''] })); a.deepEqual([r.ders[2].d, r.ders[2].y, r.ders[2].b, r.ders[2].net], [1, 1, 1, 1]); });
+t('eşit puan aynı sıra, sonraki atlar', () => a.deepEqual(H.siralama(S({ kagit: [K(), K({ no: '2' }), K({ no: '3', c: '------' })] })).map(x => x.sira), [1, 1, 3]));
+t('konu yaz/çöz birbirini tutar', () => { const r = H.konuCoz('1-3 Hücre\n4. Kuvvet\nbozuk\n5-9 Taşan', 6); a.deepEqual(r.konu, ['Hücre', 'Hücre', 'Hücre', 'Kuvvet', '', '']); a.equal(r.hata.length, 2); a.equal(H.konuYaz(r.konu), '1-3 Hücre\n4 Kuvvet'); });
+t('aynı numara, farklı cevap ayrı kâğıttır', () => { a.equal(H.ayniKagit(K(), K({ c: 'ABCDA-' })), true); a.equal(H.ayniKagit(K(), K({ c: 'DDDDDD' })), false); a.equal(H.ayniKagit(K(), K({ no: '2' })), false); });
+const Y = (o) => S(Object.assign({ dersler: [], anahtar: {}, say: 3, acik: [{ max: 10, konu: 'Hücre' }, { max: 20, konu: 'Kuvvet' }, { max: 20, konu: 'Hücre' }] }, o));
+t('yazılı: puanlar toplanır, 100 üzerine çevrilir', () => { const r = H.kagitSonuc(Y(), K({ c: '', say: ['10', '5', '0'] })); a.deepEqual([r.net, r.tam, r.puan, r.d, r.y, r.b], [15, 50, 30, 1, 2, 0]); });
+t('yazılı: boş ve en çok puanı aşan kod sıfır sayılır', () => { const s = Y(), k = K({ c: '', say: ['', '21', '20'] }); a.equal(H.kagitSonuc(s, k).net, 20); a.equal(H.kagitSonuc(s, k).b, 1); a.ok(Number.isNaN(H.acikPuan(s, k, 1))); });
+t('yazılı: kazanım ve soru başarısı puan ağırlıklıdır', () => { const s = Y({ kagit: [K({ c: '', say: ['10', '10', '5'] })] }); a.deepEqual(H.konuAnaliz(s).map(x => [x.ad, x.yuzde]), [['Hücre', 50], ['Kuvvet', 50]]); a.deepEqual(H.soruAnaliz(s, 'A').map(x => x.yuzde), [100, 50, 25]); });
+t('ayırt edicilik: iyi ayıran soru 1, az kâğıtta yok', () => { const kg = Array.from({ length: 10 }, (_, i) => K({ no: String(i), c: i < 5 ? 'ABCDAB' : 'ACDABC' })); const q = H.soruAnaliz(S({ kagit: kg }), 'A'); a.equal(q[1].ayirt, 1); a.equal(q[0].ayirt, 0); a.equal(H.soruAnaliz(S({ kagit: kg.slice(0, 9) }), 'A')[1].ayirt, null); });
+t('ileti: boş alanın satırı düşer, bilinmeyen alan kalır', () => a.equal(H.mesajYap('{ad}\nKonu: {zayıf}\nPuan {puan} {yok}', { ad: 'Ayşe', 'zayıf': '', puan: 0 }), 'Ayşe\nPuan 0 {yok}'));
+t('liste ve telefon', () => { const r = H.listeCoz('012 Ayşe Yılmaz\n15;Can Demir;0555 111 22 33\nadı yok'); a.equal(r.liste[0].no, '12'); a.equal(r.liste[1].tel1, '05551112233'); a.equal(r.hata.length, 1); a.equal(H.telUlus('0555 111 22 33'), '905551112233'); a.equal(H.telUlus('555'), ''); });

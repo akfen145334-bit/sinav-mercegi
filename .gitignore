@@ -1,0 +1,9 @@
+# yerel imza ve paketleme (bilgisayara ozel yollar)
+indir/
+paket/uret.ps1
+paket/paketle-sarmal.js
+paket/ikon.js
+.claude/
+desktop.ini
+*.jks
+*.apk
