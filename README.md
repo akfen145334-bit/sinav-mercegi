@@ -2,7 +2,7 @@
 
 Optik formu ve yazılı puanlarını telefon kamerasıyla okuyan, sonucu veliye WhatsApp'tan iletmeye hazırlayan öğretmen uygulaması. Ücretsiz, reklamsız, hesapsız. Okuma internetsiz çalışır.
 
-**Aç:** https://akfen145334-bit.github.io/sinav-mercegi/ (telefonda tarayıcı menüsünden "Ana ekrana ekle")
+**Aç:** https://optikreader.vercel.app (telefonda tarayıcı menüsünden "Ana ekrana ekle")
 **Android paketi:** [Son sürüm](https://github.com/akfen145334-bit/sinav-mercegi/releases/latest)
 
 ## Neler yapar

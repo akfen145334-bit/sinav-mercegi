@@ -7,3 +7,6 @@ paket/ikon.js
 desktop.ini
 *.jks
 *.apk
+
+.vercel
+.env*

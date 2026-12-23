@@ -1,0 +1,10 @@
+indir
+paket
+sinama
+README.md
+.claude
+.git
+desktop.ini
+*.jks
+*.apk
+.env*
